@@ -1,0 +1,673 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Telegram bot admin panel API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: sources
+    description: Content sources (websites and Telegram groups)
+  - name: channels
+    description: Destination Telegram channels
+  - name: posts
+    description: Published posts log
+  - name: settings
+    description: Bot settings
+  - name: schedules
+    description: Posting schedules
+  - name: bot
+    description: Bot control
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  # ── Sources ──────────────────────────────────────────────────────────────────
+  /sources:
+    get:
+      operationId: listSources
+      tags: [sources]
+      summary: List all content sources
+      responses:
+        "200":
+          description: List of sources
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Source"
+    post:
+      operationId: createSource
+      tags: [sources]
+      summary: Add a new content source
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SourceInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Source"
+
+  /sources/{id}:
+    get:
+      operationId: getSource
+      tags: [sources]
+      summary: Get a source by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Source found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Source"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateSource
+      tags: [sources]
+      summary: Update a source
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SourceUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Source"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteSource
+      tags: [sources]
+      summary: Delete a source
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  # ── Channels ─────────────────────────────────────────────────────────────────
+  /channels:
+    get:
+      operationId: listChannels
+      tags: [channels]
+      summary: List all destination channels
+      responses:
+        "200":
+          description: List of channels
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Channel"
+    post:
+      operationId: createChannel
+      tags: [channels]
+      summary: Add a destination channel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChannelInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Channel"
+
+  /channels/{id}:
+    patch:
+      operationId: updateChannel
+      tags: [channels]
+      summary: Update a channel
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChannelUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Channel"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteChannel
+      tags: [channels]
+      summary: Delete a channel
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  # ── Posts ─────────────────────────────────────────────────────────────────────
+  /posts:
+    get:
+      operationId: listPosts
+      tags: [posts]
+      summary: List published posts
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: sourceId
+          in: query
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: Paginated posts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PostsPage"
+
+  /posts/stats:
+    get:
+      operationId: getPostStats
+      tags: [posts]
+      summary: Get posting statistics summary
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PostStats"
+
+  # ── Schedules ─────────────────────────────────────────────────────────────────
+  /schedules:
+    get:
+      operationId: listSchedules
+      tags: [schedules]
+      summary: List posting schedules
+      responses:
+        "200":
+          description: List of schedules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Schedule"
+    post:
+      operationId: createSchedule
+      tags: [schedules]
+      summary: Create a schedule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScheduleInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Schedule"
+
+  /schedules/{id}:
+    patch:
+      operationId: updateSchedule
+      tags: [schedules]
+      summary: Update a schedule
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScheduleUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Schedule"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteSchedule
+      tags: [schedules]
+      summary: Delete a schedule
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  # ── Settings ──────────────────────────────────────────────────────────────────
+  /settings:
+    get:
+      operationId: getSettings
+      tags: [settings]
+      summary: Get bot settings
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+    patch:
+      operationId: updateSettings
+      tags: [settings]
+      summary: Update bot settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SettingsUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+
+  # ── Bot control ───────────────────────────────────────────────────────────────
+  /bot/status:
+    get:
+      operationId: getBotStatus
+      tags: [bot]
+      summary: Get bot running status
+      responses:
+        "200":
+          description: Bot status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BotStatus"
+
+  /bot/trigger:
+    post:
+      operationId: triggerFetch
+      tags: [bot]
+      summary: Manually trigger a fetch-and-post cycle
+      responses:
+        "200":
+          description: Triggered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TriggerResult"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+
+    # ── Source ────────────────────────────────────────────────────────────────
+    Source:
+      type: object
+      required: [id, name, type, url, enabled, createdAt, fetchIntervalMinutes, rewriteStyle, language, priority]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        type:
+          type: string
+          enum: [website, telegram_group]
+        url:
+          type: string
+        enabled:
+          type: boolean
+        fetchIntervalMinutes:
+          type: integer
+        rewriteStyle:
+          type: string
+          enum: [light, moderate, heavy]
+        language:
+          type: string
+        topicKeywords:
+          type: ["string", "null"]
+        priority:
+          type: integer
+        lastFetchedAt:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    SourceInput:
+      type: object
+      required: [name, type, url]
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          enum: [website, telegram_group]
+        url:
+          type: string
+        enabled:
+          type: boolean
+          default: true
+        fetchIntervalMinutes:
+          type: integer
+          default: 30
+        rewriteStyle:
+          type: string
+          enum: [light, moderate, heavy]
+          default: moderate
+        language:
+          type: string
+          default: English
+        topicKeywords:
+          type: string
+          default: ""
+        priority:
+          type: integer
+          default: 5
+
+    SourceUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        url:
+          type: string
+        enabled:
+          type: boolean
+        fetchIntervalMinutes:
+          type: integer
+        rewriteStyle:
+          type: string
+          enum: [light, moderate, heavy]
+        language:
+          type: string
+        topicKeywords:
+          type: string
+        priority:
+          type: integer
+
+    # ── Channel ───────────────────────────────────────────────────────────────
+    Channel:
+      type: object
+      required: [id, name, telegramId, enabled, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        telegramId:
+          type: string
+        enabled:
+          type: boolean
+        createdAt:
+          type: string
+
+    ChannelInput:
+      type: object
+      required: [name, telegramId]
+      properties:
+        name:
+          type: string
+        telegramId:
+          type: string
+        enabled:
+          type: boolean
+          default: true
+
+    ChannelUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        telegramId:
+          type: string
+        enabled:
+          type: boolean
+
+    # ── Post ──────────────────────────────────────────────────────────────────
+    Post:
+      type: object
+      required: [id, sourceId, channelId, originalText, rewrittenText, status, publishedAt]
+      properties:
+        id:
+          type: integer
+        sourceId:
+          type: integer
+        channelId:
+          type: integer
+        sourceName:
+          type: ["string", "null"]
+        channelName:
+          type: ["string", "null"]
+        originalText:
+          type: string
+        rewrittenText:
+          type: string
+        imageUrl:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [success, failed, skipped]
+        errorMessage:
+          type: ["string", "null"]
+        publishedAt:
+          type: string
+
+    PostsPage:
+      type: object
+      required: [posts, total]
+      properties:
+        posts:
+          type: array
+          items:
+            $ref: "#/components/schemas/Post"
+        total:
+          type: integer
+
+    PostStats:
+      type: object
+      required: [totalToday, totalWeek, totalAllTime, successRate, activeSourcesCount, activeChannelsCount]
+      properties:
+        totalToday:
+          type: integer
+        totalWeek:
+          type: integer
+        totalAllTime:
+          type: integer
+        successRate:
+          type: number
+        activeSourcesCount:
+          type: integer
+        activeChannelsCount:
+          type: integer
+
+    # ── Schedule ──────────────────────────────────────────────────────────────
+    Schedule:
+      type: object
+      required: [id, sourceId, channelId, cronExpression, enabled, createdAt]
+      properties:
+        id:
+          type: integer
+        sourceId:
+          type: integer
+        channelId:
+          type: integer
+        sourceName:
+          type: ["string", "null"]
+        channelName:
+          type: ["string", "null"]
+        cronExpression:
+          type: string
+        enabled:
+          type: boolean
+        createdAt:
+          type: string
+
+    ScheduleInput:
+      type: object
+      required: [sourceId, channelId, cronExpression]
+      properties:
+        sourceId:
+          type: integer
+        channelId:
+          type: integer
+        cronExpression:
+          type: string
+        enabled:
+          type: boolean
+          default: true
+
+    ScheduleUpdate:
+      type: object
+      properties:
+        cronExpression:
+          type: string
+        enabled:
+          type: boolean
+
+    # ── Settings ──────────────────────────────────────────────────────────────
+    Settings:
+      type: object
+      required: [id, rewriteEnabled, defaultRewriteStyle, maxPostsPerHour, includeImages, botEnabled]
+      properties:
+        id:
+          type: integer
+        rewriteEnabled:
+          type: boolean
+        defaultRewriteStyle:
+          type: string
+          enum: [light, moderate, heavy]
+        maxPostsPerHour:
+          type: integer
+        includeImages:
+          type: boolean
+        botEnabled:
+          type: boolean
+        geminiModel:
+          type: string
+
+    SettingsUpdate:
+      type: object
+      properties:
+        rewriteEnabled:
+          type: boolean
+        defaultRewriteStyle:
+          type: string
+          enum: [light, moderate, heavy]
+        maxPostsPerHour:
+          type: integer
+        includeImages:
+          type: boolean
+        botEnabled:
+          type: boolean
+        geminiModel:
+          type: string
+
+    # ── Bot ───────────────────────────────────────────────────────────────────
+    BotStatus:
+      type: object
+      required: [running, uptime, lastActivity]
+      properties:
+        running:
+          type: boolean
+        uptime:
+          type: ["integer", "null"]
+        lastActivity:
+          type: ["string", "null"]
+
+    TriggerResult:
+      type: object
+      required: [message, postsQueued]
+      properties:
+        message:
+          type: string
+        postsQueued:
+          type: integer
